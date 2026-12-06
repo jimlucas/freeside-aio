@@ -1,0 +1,24 @@
+<%init>
+my ($menu, $base) = @_;
+use JSON::PP ();
+my $encode_menu;
+$encode_menu = sub {
+  my ($group) = @_;
+  return [ map {
+    my ($destination, $hint) = @{ $group->{$_} };
+    my $item = { label => mt($_), hint => defined($hint) && length($hint) ? mt($hint) : '' };
+    if (ref($destination) eq 'HASH') {
+      $item->{children} = $encode_menu->($destination);
+    } else {
+      $item->{url} = $destination;
+    }
+    $item;
+  } grep { ref($group->{$_}) eq 'ARRAY' } keys %$group ];
+};
+my $navigation = JSON::PP->new->ascii->encode({ base => $base, items => $encode_menu->($menu) });
+undef $encode_menu;
+$navigation =~ s/</\\u003c/g;
+</%init>
+<script id="aio-navigation" type="application/json"><% $navigation |n %></script>
+<link rel="stylesheet" href="<% $base |h %>aio/workspace.css">
+<script defer src="<% $base |h %>aio/workspace.js"></script>
